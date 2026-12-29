@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Onboarding"
+  short_description: "Map a new checkout before making changes"
+  default_prompt: "Use $project-onboarding to map a new checkout before making changes and report any uncertainty."

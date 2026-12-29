@@ -1,0 +1,72 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync,execFileSync} from 'node:child_process';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+
+function fixture(t){
+  const cwd=mkdtempSync(join(tmpdir(),'skills demo '));
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
+  const write=(name,body)=>writeFileSync(join(cwd,name),typeof body==='string'?body:JSON.stringify(body));
+  const git=(...args)=>execFileSync('git',['-c','user.name=Demo','-c','user.email=demo@example.org','-c','commit.gpgSign=false','-c','core.hooksPath='+join(cwd,'unused'),...args],{cwd,encoding:'utf8'}).trim();
+  const run=(name,args=[],code=0)=>{
+    const p=spawnSync(process.execPath,[resolve('skills',name,'scripts/run.mjs'),...args],{cwd,encoding:'utf8'});
+    assert.equal(p.status,code,p.stderr);
+    return code?p.stderr:JSON.parse(p.stdout);
+  };
+  return {write,git,run};
+}
+
+test('compressor keeps numbered constraints, filters credentials and fits a budget',t=>{
+  const {run,write}=fixture(t);
+  write('notes.txt','Repair exports\nDo not change routing\napi_key=fixture\n'+'old note\n'.repeat(200)+'Next step is to check CSV');
+  const r=run('context-compressor',['--input','notes.txt','--limit','500']);
+  assert.match(r.brief,/\[2\] Do not change routing/);
+  assert.match(r.brief,/\[204\] Next step/);
+  assert.doesNotMatch(r.brief,/fixture/);
+  assert.ok(r.omitted>150 && r.brief.length<=500);
+});
+
+test('debug helper preserves first occurrence and groups repeated attempts',t=>{
+  const {run}=fixture(t);
+  const r=run('debug-session',['--input',resolve('examples/session.txt')]);
+  assert.equal(r.matched,2);assert.equal(r.groups[0].count,2);
+  assert.equal(r.first.first,4);assert.equal(r.groups[0].last,5);
+});
+
+test('npm inventory distinguishes drift, absent records and locked versions offline',t=>{
+  const {write,run}=fixture(t);
+  write('package.json',{dependencies:{demo:'^2',other:'1',unknown:'2'}});
+  assert.equal(run('dependency-audit').dependencies[0].state,'no-lock-evidence');
+  write('package-lock.json',{lockfileVersion:3,packages:{'':{dependencies:{demo:'^1',other:'1',unknown:'2'}},'node_modules/other':{version:'1.0.0'}}});
+  const r=run('dependency-audit');
+  assert.deepEqual(r.dependencies.map(x=>x.state),['declaration-drift','recorded','missing-resolution']);
+  assert.equal(r.dependencies[1].locked,'1.0.0');
+});
+
+test('onboarding lists only tracked evidence and never executes npm scripts',t=>{
+  const {write,run,git}=fixture(t);
+  git('init','-q');write('package.json',{scripts:{test:'private command'}});write('README.md','Demo');
+  git('add','README.md','package.json');write('main.js','untracked');
+  const r=run('project-onboarding');
+  assert.deepEqual(r.npmScripts,['test']);assert.deepEqual(r.entryPoints,[]);
+  assert.doesNotMatch(JSON.stringify(r),/private command/);
+});
+
+test('release blockers and changelog use exact Git revisions without writes',t=>{
+  const {write,run,git}=fixture(t);
+  git('init','-q');write('a','1');git('add','a');git('commit','-qm','first');
+  const base=git('rev-parse','HEAD');
+  write('a','2');git('commit','-qam','fix: retain CSV header');
+  const head=git('rev-parse','HEAD');
+  const ready=run('release-readiness',['--sha',head]);
+  assert.equal(ready.localState,'clean');assert.ok(ready.unverified.includes('ci'));
+  write('b','untracked');
+  assert.deepEqual(run('release-readiness',['--sha',base]).blockers,['revision-mismatch','local-changes']);
+  const log=run('generate-changelog',['--from',base,'--to',head]);
+  assert.match(log.markdown,/## Fixed/);assert.ok(log.markdown.includes(head.slice(0,12)));
+  assert.equal(log.nonMergeCommits,1);
+  run('generate-changelog',['--from',head,'--to',base],2);
+  assert.equal(git('status','--porcelain'),'?? b');
+});

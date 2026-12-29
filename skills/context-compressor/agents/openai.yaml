@@ -1,0 +1,4 @@
+interface:
+  display_name: "Context Compressor"
+  short_description: "Condense long task notes into a cited handoff"
+  default_prompt: "Use $context-compressor to condense long task notes into a cited handoff and report any uncertainty."

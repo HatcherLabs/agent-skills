@@ -1,6 +1,12 @@
 import {copyFileSync, readFileSync} from 'node:fs';
 
 const files = {
+  'context-compressor':['base','local'],
+  'project-onboarding':['base','local'],
+  'release-readiness':['base','local'],
+  'debug-session':['base','local'],
+  'dependency-audit':['base','local'],
+  'generate-changelog':['base','local'],
   'check-commit-status':['base','status'],
   'recover-github-run':['base','github'],
   'save-task-state':['base','github','state'],

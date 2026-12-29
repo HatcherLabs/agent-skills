@@ -8,7 +8,7 @@ A release starts. Your session drops before it receives the run ID. Two GitHub A
 
 ![Offline terminal demo showing two candidates and a receipt identifying the failed run](docs/recovery.gif)
 
-Four independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
+Ten independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
 
 | Skill | When to use it | What you get |
 |---|---|---|
@@ -16,6 +16,12 @@ Four independently installable [Agent Skills](https://agentskills.io/specificati
 | [recover-github-run](skills/recover-github-run/SKILL.md) | A workflow request lost its response | Run ID, attempt and status, or a list of unresolved candidates |
 | [save-task-state](skills/save-task-state/SKILL.md) | You are switching tools or pausing work | A short Markdown note and a structured Git snapshot |
 | [resume-task](skills/resume-task/SKILL.md) | Another agent is picking up the task | Changed Git evidence, reported checks and an optional workflow lookup |
+| [context-compressor](skills/context-compressor/SKILL.md) | Condense long task notes into a cited handoff | Numbered excerpts with an omission count |
+| [project-onboarding](skills/project-onboarding/SKILL.md) | Map a new checkout before making changes | Entry points, instructions, manifest and test paths |
+| [release-readiness](skills/release-readiness/SKILL.md) | Review the local evidence for a candidate release | Revision and checkout blockers, pending external evidence |
+| [debug-session](skills/debug-session/SKILL.md) | Group recurring failures and plan a reproduction | Grouped symptoms with line numbers |
+| [dependency-audit](skills/dependency-audit/SKILL.md) | Compare npm declarations with lockfile versions | Direct declarations, locked versions and drift |
+| [generate-changelog](skills/generate-changelog/SKILL.md) | Draft release notes from a verified Git range | Draft Markdown with commit references |
 
 ## Try the offline demo
 
@@ -47,12 +53,27 @@ node skills/check-commit-status/scripts/check.mjs --repo HatcherLabs/agent-skill
 
 GitHub provides the overall state. The helper lists the first 100 checks and statuses, flags omissions and reports `UNKNOWN` when evidence is missing. Exit 0 means the report is available. Inspect its state before drawing conclusions.
 
-## Install one skill or all four
+## Try the local tools
+
+Run these examples from a Git clone. Supply actual notes or logs only after reviewing their contents.
+
+```sh
+node skills/context-compressor/scripts/run.mjs --input examples/session.txt --limit 1200
+node skills/debug-session/scripts/run.mjs --input examples/session.txt
+node skills/project-onboarding/scripts/run.mjs
+node skills/dependency-audit/scripts/run.mjs
+node skills/release-readiness/scripts/run.mjs --sha "$(git rev-parse HEAD)"
+node skills/generate-changelog/scripts/run.mjs --from "$(git rev-parse HEAD~1)" --to "$(git rev-parse HEAD)"
+```
+
+These are local reports. The dependency inventory reads direct npm declarations and lock records. The release report leaves CI, approval and deployment unverified. Review draft notes before sharing.
+
+## Install one skill or all ten
 
 From your project directory, use the [skills CLI](https://github.com/vercel-labs/skills) to install the skills for Codex and Claude Code.
 
 ```sh
-npx skills add HatcherLabs/agent-skills --skill check-commit-status recover-github-run save-task-state resume-task --agent codex claude-code --copy
+npx skills add HatcherLabs/agent-skills --skill check-commit-status recover-github-run save-task-state resume-task context-compressor project-onboarding release-readiness debug-session dependency-audit generate-changelog --agent codex claude-code --copy
 ```
 
 For just the GitHub Actions skill, run this instead.
@@ -69,6 +90,12 @@ For manual installation, copy individual folders under `skills/` to `.agents/ski
 | `$recover-github-run` | `/recover-github-run` |
 | `$save-task-state` | `/save-task-state` |
 | `$resume-task` | `/resume-task` |
+| `$context-compressor` | `/context-compressor` |
+| `$project-onboarding` | `/project-onboarding` |
+| `$release-readiness` | `/release-readiness` |
+| `$debug-session` | `/debug-session` |
+| `$dependency-audit` | `/dependency-audit` |
+| `$generate-changelog` | `/generate-changelog` |
 
 ### Example conversation
 

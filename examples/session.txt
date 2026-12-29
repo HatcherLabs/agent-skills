@@ -1,0 +1,6 @@
+Repair the CSV export on empty reports.
+Do not reset existing selections.
+Decided to keep headers on empty results.
+Error loading report attempt=1
+Error loading report attempt=2
+Next step is to reproduce with an empty fixture.

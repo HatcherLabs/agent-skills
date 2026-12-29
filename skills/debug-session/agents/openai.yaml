@@ -1,0 +1,4 @@
+interface:
+  display_name: "Debug Session"
+  short_description: "Group recurring failures and plan a reproduction"
+  default_prompt: "Use $debug-session to group recurring failures and plan a reproduction and report any uncertainty."

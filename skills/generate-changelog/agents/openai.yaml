@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate Changelog"
+  short_description: "Draft release notes from a verified Git range"
+  default_prompt: "Use $generate-changelog to draft release notes from a verified git range and report any uncertainty."

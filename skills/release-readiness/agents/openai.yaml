@@ -1,0 +1,4 @@
+interface:
+  display_name: "Release Readiness"
+  short_description: "Review the local evidence for a candidate release"
+  default_prompt: "Use $release-readiness to review the local evidence for a candidate release and report any uncertainty."

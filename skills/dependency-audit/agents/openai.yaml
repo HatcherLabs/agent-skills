@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dependency Inventory"
+  short_description: "Compare npm declarations with lockfile versions"
+  default_prompt: "Use $dependency-audit to compare npm declarations with lockfile versions and report any uncertainty."
