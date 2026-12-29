@@ -1,0 +1,30 @@
+{
+  "workflow_runs": [
+    {
+      "id": 902,
+      "conclusion": "success",
+      "run_attempt": 1,
+      "status": "completed",
+      "repository": {
+        "full_name": "example/docs"
+      },
+      "workflow_id": 17,
+      "head_branch": "main",
+      "event": "workflow_dispatch",
+      "head_sha": "abc123abc123abc123abc123abc123abc123abcd"
+    },
+    {
+      "id": 901,
+      "conclusion": "failure",
+      "run_attempt": 1,
+      "status": "completed",
+      "repository": {
+        "full_name": "example/docs"
+      },
+      "workflow_id": 17,
+      "head_branch": "main",
+      "event": "workflow_dispatch",
+      "head_sha": "abc123abc123abc123abc123abc123abc123abcd"
+    }
+  ]
+}

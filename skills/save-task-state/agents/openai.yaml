@@ -1,0 +1,4 @@
+interface:
+  display_name: "Save Task State"
+  short_description: "Capture decisions, Git state and pending work"
+  default_prompt: "Use $save-task-state to preview a compact local handoff for another coding agent."

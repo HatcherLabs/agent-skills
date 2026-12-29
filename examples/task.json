@@ -1,0 +1,12 @@
+{
+  "goal": "Check the docs release without starting it again.",
+  "decisions": ["Keep the existing release branch."],
+  "checks": ["Unit tests passed. The browser test failed."],
+  "next": "Identify the original workflow run before drawing a conclusion.",
+  "github": {
+    "repo": "example/docs",
+    "workflow": 17,
+    "branch": "main",
+    "sha": "abc123abc123abc123abc123abc123abc123abcd"
+  }
+}

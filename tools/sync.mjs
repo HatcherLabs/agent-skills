@@ -1,0 +1,16 @@
+import {copyFileSync, readFileSync} from 'node:fs';
+
+const files = {
+  'recover-github-run':['base','github'],
+  'save-task-state':['base','github','state'],
+  'resume-task':['base','github','state'],
+};
+for (const [skill, modules] of Object.entries(files)) {
+  for (const name of modules) {
+    const source = 'core/' + name + '.mjs';
+    const target = 'skills/' + skill + '/scripts/' + name + '.mjs';
+    if (process.argv.includes('--check')) {
+      if (!readFileSync(source).equals(readFileSync(target))) throw Error('Run npm run sync for ' + target);
+    } else copyFileSync(source, target);
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+.env*
+.hatcher/
+.DS_Store
+*.local.json
+*.local.md
+HANDOFF.md
+handoff.json

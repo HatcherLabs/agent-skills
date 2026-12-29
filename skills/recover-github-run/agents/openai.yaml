@@ -1,0 +1,4 @@
+interface:
+  display_name: "Recover GitHub Run"
+  short_description: "Identify an interrupted GitHub Actions run"
+  default_prompt: "Use $recover-github-run to check which workflow ran and report any uncertainty without retrying it."

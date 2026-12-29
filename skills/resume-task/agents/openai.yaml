@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resume Task"
+  short_description: "Compare a task handoff with the current workspace"
+  default_prompt: "Use $resume-task to check this handoff against the workspace and propose a next step."
