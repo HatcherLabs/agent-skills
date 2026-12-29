@@ -1,6 +1,6 @@
 # Hatcher Agent Skills
 
-[![Test skills](https://github.com/HatcherLabs/agent-skills/actions/workflows/test.yml/badge.svg)](https://github.com/HatcherLabs/agent-skills/actions/workflows/test.yml) [![License MIT](https://img.shields.io/badge/license-MIT-2A856F)](LICENSE)
+[Hatcher CI results](https://github.com/HatcherLabs/agent-skills/commits/main/) · [![License MIT](https://img.shields.io/badge/license-MIT-2A856F)](LICENSE)
 
 **Pick up an interrupted task in Claude Code or Codex without guessing what ran.**
 
@@ -26,6 +26,8 @@ cd agent-skills
 npm run demo
 npm test
 ```
+
+Hatcher CI checks the latest `main` commit every five minutes. It runs these tests and the demo on Linux with Node.js 24 and reports the result on the tested commit as **Hatcher CI / Linux**. The Windows and Linux workflow is available for manual runs.
 
 The [two runs](examples/runs.json) are synthetic. Try replacing 901 with 902 to see how the conclusion changes.
 
