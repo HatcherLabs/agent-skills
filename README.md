@@ -1,5 +1,7 @@
 # Hatcher Agent Skills
 
+[![Test skills](https://github.com/HatcherLabs/agent-skills/actions/workflows/test.yml/badge.svg)](https://github.com/HatcherLabs/agent-skills/actions/workflows/test.yml) [![License MIT](https://img.shields.io/badge/license-MIT-2A856F)](LICENSE)
+
 **Pick up an interrupted task in Claude Code or Codex without guessing what ran.**
 
 A release starts. Your session drops before it receives the run ID. Two GitHub Actions runs share the same commit, branch and workflow. One passed. The other failed. Which one was yours?
@@ -16,9 +18,11 @@ Three independently installable [Agent Skills](https://agentskills.io/specificat
 
 ## Try the offline demo
 
-From the repository root with Node.js 22+ and Git installed, run the following. No dependency installation, GitHub token or model calls are needed.
+Clone the repository with Git, then run the demo and tests with Node.js 22+. Both run offline without dependencies, a GitHub token or model calls.
 
 ```sh
+git clone https://github.com/HatcherLabs/agent-skills.git
+cd agent-skills
 npm run demo
 npm test
 ```
@@ -31,13 +35,19 @@ node skills/recover-github-run/scripts/recover.mjs --repo example/docs --run 901
 
 ## Install one skill or all three
 
-Use the [skills CLI](https://github.com/vercel-labs/skills) from the project where you want to use these skills. Replace the source path with your local checkout.
+From your project directory, use the [skills CLI](https://github.com/vercel-labs/skills) to install all three skills for Codex and Claude Code.
 
 ```sh
-npx skills add /path/to/agent-skills --skill recover-github-run --agent codex claude-code --copy
+npx skills add HatcherLabs/agent-skills --skill recover-github-run save-task-state resume-task --agent codex claude-code --copy
 ```
 
-To install the complete set, list all three names after `--skill`. You can also copy individual folders under `skills/` to `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Each folder includes its scripts. Start a fresh session after installing.
+For just the GitHub Actions skill, run this instead.
+
+```sh
+npx skills add HatcherLabs/agent-skills --skill recover-github-run --agent codex claude-code --copy
+```
+
+For manual installation, copy individual folders under `skills/` to `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Each folder includes its scripts. Start a fresh session after installing.
 
 | Codex | Claude Code |
 |---|---|
