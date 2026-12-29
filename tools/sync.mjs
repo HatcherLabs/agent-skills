@@ -1,6 +1,7 @@
 import {copyFileSync, readFileSync} from 'node:fs';
 
 const files = {
+  'check-commit-status':['base','status'],
   'recover-github-run':['base','github'],
   'save-task-state':['base','github','state'],
   'resume-task':['base','github','state'],

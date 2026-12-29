@@ -8,10 +8,11 @@ A release starts. Your session drops before it receives the run ID. Two GitHub A
 
 ![Offline terminal demo showing two candidates and a receipt identifying the failed run](docs/recovery.gif)
 
-Three independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
+Four independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
 
 | Skill | When to use it | What you get |
 |---|---|---|
+| [check-commit-status](skills/check-commit-status/SKILL.md) | One CI job passed but GitHub still shows a red commit | Combined commit state, external statuses and check runs |
 | [recover-github-run](skills/recover-github-run/SKILL.md) | A workflow request lost its response | Run ID, attempt and status, or a list of unresolved candidates |
 | [save-task-state](skills/save-task-state/SKILL.md) | You are switching tools or pausing work | A short Markdown note and a structured Git snapshot |
 | [resume-task](skills/resume-task/SKILL.md) | Another agent is picking up the task | Changed Git evidence, reported checks and an optional workflow lookup |
@@ -35,12 +36,23 @@ The [two runs](examples/runs.json) are synthetic. Try replacing 901 with 902 to 
 node skills/recover-github-run/scripts/recover.mjs --repo example/docs --run 901 --input examples/runs.json
 ```
 
-## Install one skill or all three
+## Why is my commit red?
 
-From your project directory, use the [skills CLI](https://github.com/vercel-labs/skills) to install all three skills for Codex and Claude Code.
+Try a [saved example](examples/commit.json) where Linux passes and Windows fails. The combined state is `FAILURE`. Use the second command in a clone of this repository for a live read with an authenticated GitHub CLI.
 
 ```sh
-npx skills add HatcherLabs/agent-skills --skill recover-github-run save-task-state resume-task --agent codex claude-code --copy
+node skills/check-commit-status/scripts/check.mjs --repo example/docs --sha abc123abc123abc123abc123abc123abc123abcd --input examples/commit.json
+node skills/check-commit-status/scripts/check.mjs --repo HatcherLabs/agent-skills --sha "$(git rev-parse HEAD)" --live
+```
+
+GitHub provides the overall state. The helper lists the first 100 checks and statuses, flags omissions and reports `UNKNOWN` when evidence is missing. Exit 0 means the report is available. Inspect its state before drawing conclusions.
+
+## Install one skill or all four
+
+From your project directory, use the [skills CLI](https://github.com/vercel-labs/skills) to install the skills for Codex and Claude Code.
+
+```sh
+npx skills add HatcherLabs/agent-skills --skill check-commit-status recover-github-run save-task-state resume-task --agent codex claude-code --copy
 ```
 
 For just the GitHub Actions skill, run this instead.
@@ -53,6 +65,7 @@ For manual installation, copy individual folders under `skills/` to `.agents/ski
 
 | Codex | Claude Code |
 |---|---|
+| `$check-commit-status` | `/check-commit-status` |
 | `$recover-github-run` | `/recover-github-run` |
 | `$save-task-state` | `/save-task-state` |
 | `$resume-task` | `/resume-task` |
@@ -98,6 +111,6 @@ node skills/recover-github-run/scripts/recover.mjs --run https://github.com/OWNE
 - The handoff contains user-authored notes, Git metadata and fingerprints. It does not copy files, conversations, credentials from your agent profile or permissions. Review all notes and Git references before sharing. Simple pattern checks cannot find every secret.
 - A matching snapshot is a point-in-time comparison. Ignored files, external services and dependencies can change independently. No helper grants permission to repeat an operation.
 - Saving requires a planned checkpoint. After an abrupt interruption, recover a run directly if you have evidence. Missing receipts may remain unresolved.
-- See the [handoff format and limitations](docs/handoff.md), [evaluation plan](docs/evaluation.md) and [contribution guide](CONTRIBUTING.md).
+- See the [handoff format and limitations](docs/handoff-format.md), [evaluation plan](docs/evaluation.md) and [contribution guide](CONTRIBUTING.md).
 
 Built by [Hatcher Labs](https://github.com/HatcherLabs) · [MIT](LICENSE)

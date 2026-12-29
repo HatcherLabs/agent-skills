@@ -1,0 +1,21 @@
+{
+  "data": {
+    "repository": {
+      "nameWithOwner": "example/docs",
+      "object": {
+        "oid": "abc123abc123abc123abc123abc123abc123abcd",
+        "statusCheckRollup": {
+          "state": "FAILURE",
+          "contexts": {
+            "totalCount": 2,
+            "pageInfo": {"hasNextPage": false},
+            "nodes": [
+              {"__typename": "StatusContext", "context": "External Linux CI", "state": "SUCCESS"},
+              {"__typename": "CheckRun", "name": "Windows tests", "status": "COMPLETED", "conclusion": "FAILURE"}
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Check Commit Status"
+  short_description: "Explain GitHub checks and external CI for one commit"
+  default_prompt: "Use $check-commit-status to explain the combined GitHub checks for this commit and identify failed or unfinished jobs."

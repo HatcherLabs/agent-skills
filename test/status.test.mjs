@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {read} from '../core/base.mjs';
+import {commitStatus} from '../core/status.mjs';
+
+const fixture=()=>read('examples/commit.json');
+const query={repo:'example/docs',sha:fixture().data.repository.object.oid};
+const simulate=edit=>commitStatus(query,{live:true},()=>{
+  const doc=fixture();
+  const repo=doc.data.repository;
+  edit(repo.object.statusCheckRollup.contexts,repo,doc);
+  return doc;
+});
+
+test('the installed CLI preserves conflicting evidence from an offline snapshot',()=>{
+  const result=JSON.parse(execFileSync(process.execPath,['skills/check-commit-status/scripts/check.mjs',
+    '--input','examples/commit.json','--repo',query.repo,'--sha',query.sha]));
+  assert.equal(result.source,'snapshot');
+  assert.equal(result.state,'FAILURE');
+  assert.deepEqual(result.contexts.map(c=>[c.type,c.state]),[['status','SUCCESS'],['check','FAILURE']]);
+});
+test('unknown is distinct from failure or success',()=>{
+  assert.equal(simulate((_,r)=>r.object.statusCheckRollup=null).reason,'no-checks');
+  assert.equal(commitStatus(query,{live:true},()=>{throw Error('offline');}).state,'UNKNOWN');
+  assert.equal(simulate((_,r,d)=>d.errors=[{}]).reason,'incomplete-response');
+  assert.equal(simulate(c=>c.nodes[1].conclusion=null).state,'UNKNOWN');
+});
+test('a different repository or revision cannot satisfy the lookup',()=>{
+  assert.equal(simulate((_,r)=>r.nameWithOwner='other/docs').reason,'repository-unconfirmed');
+  assert.equal(simulate((_,r)=>r.object.oid='f'.repeat(40)).reason,'commit-unconfirmed');
+});
+test('GitHub combined result covers omitted jobs even when visible jobs pass',()=>{
+  const report=simulate(c=>{c.nodes.pop(); c.pageInfo.hasNextPage=true;});
+  assert.equal(report.omitted,1);
+  assert.equal(report.state,'FAILURE');
+  assert.equal(simulate(c=>c.nodes.pop()).state,'UNKNOWN');
+});
+test('ongoing and successful checks remain distinct',()=>{
+  const report=simulate((c,r)=>{
+    r.object.statusCheckRollup.state='PENDING';
+    Object.assign(c.nodes[1],{status:'IN_PROGRESS',conclusion:null});
+  });
+  assert.equal(report.state,'PENDING');
+  assert.equal(report.contexts[1].state,'IN_PROGRESS');
+  assert.equal(simulate((c,r)=>{
+    r.object.statusCheckRollup.state='SUCCESS';
+    c.nodes[1].conclusion='SUCCESS';
+  }).state,'SUCCESS');
+});
+test('validate revision and evidence source before invoking GitHub',()=>{
+  const unexpected=()=>assert.fail('unexpected call');
+  for(const opt of [{},{input:'a',live:true}]) assert.throws(()=>commitStatus(query,opt,unexpected),/one evidence/);
+  assert.throws(()=>commitStatus({...query,sha:'main'},{live:true},unexpected),/lowercase/);
+});
