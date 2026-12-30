@@ -54,6 +54,26 @@ test('onboarding lists only tracked evidence and never executes npm scripts',t=>
   assert.doesNotMatch(JSON.stringify(r),/private command/);
 });
 
+test('changelog separates a breaking CLI feature from an ordinary addition',t=>{
+  const {git,run}=fixture(t);
+  git('init','-q');
+  git('commit','--allow-empty','-qm','base');
+  const base=git('rev-parse','HEAD');
+  const breaking='feat(cli)!: change output format';
+  const added='feat: show progress';
+  git('commit','--allow-empty','-qm',breaking);
+  git('commit','--allow-empty','-qm',added);
+  const head=git('rev-parse','HEAD');
+
+  const {markdown,nonMergeCommits}=run('generate-changelog',['--from',base,'--to',head]);
+  assert.equal(nonMergeCommits,2);
+  const sections=markdown.split(/^## /m);
+  for(const [heading,subject] of [['Breaking',breaking],['Added',added]]){
+    assert.equal(markdown.split(subject).length-1,1,subject);
+    assert.ok(sections.some(s=>s.startsWith(heading+'\n') && s.includes(subject)),heading);
+  }
+});
+
 test('release blockers and changelog use exact Git revisions without writes',t=>{
   const {write,run,git}=fixture(t);
   git('init','-q');write('a','1');git('add','a');git('commit','-qm','first');
