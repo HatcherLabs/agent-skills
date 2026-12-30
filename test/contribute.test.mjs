@@ -17,6 +17,13 @@ test('installed contribution tools inspect fixtures without mutating Git',t=>{
   assert.deepEqual([pr.bots,pr.feedback[0].author,pr.checks[0]],[1,'ada','UNKNOWN']);
   writeFileSync(file,JSON.stringify({repository:{archived:true},title:'parser skips zero',pulls:[{number:8,title:'handle zero in parser'}]}));
   assert.deepEqual(run('oss-contributor','--input',file),{settings:'blocked-or-unknown',overlap:[8]});
+  const repository={has_pull_requests:true,pull_request_creation_policy:'all',archived:false,disabled:false};
+  const input={repository,title:'parser skips zero',pulls:[{number:8,title:'handle zero in parser'},{number:9,title:'update parser docs'}]};
+  writeFileSync(file,JSON.stringify(input));
+  assert.deepEqual(run('oss-contributor','--input',file),{settings:'review-policy',overlap:[8]});
+  repository.pull_request_creation_policy='collaborators_only';
+  writeFileSync(file,JSON.stringify(input));
+  assert.deepEqual(run('oss-contributor','--input',file),{settings:'blocked-or-unknown',overlap:[8]});
   const git=(...args)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.com',...args],{cwd,stdio:'pipe'});
   git('init','-b','main');
   function commit(value){writeFileSync(file,value);git('add','input');git('commit','-m',value);}
