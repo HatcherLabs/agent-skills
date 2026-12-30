@@ -39,13 +39,16 @@ test('installed contribution tools inspect fixtures without mutating Git',t=>{
       {author:{login:'invalid'},createdAt:'not-a-date'},
       {author:{login:'impossible'},createdAt:'2026-02-30T00:00:00Z'},
       {author:{login:'leap'},createdAt:'2024-02-29T23:59:59Z'},
-      {author:{login:'offset'},createdAt:'2026-01-01T23:30:00.500-05:00'}
+      {author:{login:'offset'},createdAt:'2026-01-01T23:30:00.500-05:00'},
+      {author:{login:'first'},createdAt:'2026-01-02T03:04:05.1231Z'},
+      {author:{login:'newest'},createdAt:'2026-01-02T03:04:05.1232Z'},
+      {author:{login:'tied'},createdAt:'2026-01-02T03:04:05.12310Z'}
     ],
     reviews:[{author:{login:'dated'},submittedAt:'2026-01-02T03:04:05Z'}]
   }]));
   const [mixed]=run('pr-inbox','--input',file);
   assert.deepEqual(mixed.feedback.map(item=>item.author),[
-    'offset','dated','leap','undated','invalid','impossible'
+    'offset','newest','first','tied','dated','leap','undated','invalid','impossible'
   ]);
   writeFileSync(file,JSON.stringify({repository:{archived:true},title:'parser skips zero',pulls:[{number:8,title:'handle zero in parser'}]}));
   assert.deepEqual(run('oss-contributor','--input',file),{settings:'blocked-or-unknown',overlap:[8]});
