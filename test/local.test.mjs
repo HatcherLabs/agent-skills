@@ -1,14 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync,execFileSync} from 'node:child_process';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
-import {join,resolve} from 'node:path';
+import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 
 function fixture(t){
   const cwd=mkdtempSync(join(tmpdir(),'skills demo '));
   t.after(()=>rmSync(cwd,{recursive:true,force:true}));
-  const write=(name,body)=>writeFileSync(join(cwd,name),typeof body==='string'?body:JSON.stringify(body));
+  const write=(name,body)=>{
+    const file=join(cwd,name);
+    mkdirSync(dirname(file),{recursive:true});
+    writeFileSync(file,typeof body==='string'?body:JSON.stringify(body));
+  };
   const git=(...args)=>execFileSync('git',['-c','user.name=Demo','-c','user.email=demo@example.org','-c','commit.gpgSign=false','-c','core.hooksPath='+join(cwd,'unused'),...args],{cwd,encoding:'utf8'}).trim();
   const run=(name,args=[],code=0)=>{
     const p=spawnSync(process.execPath,[resolve('skills',name,'scripts/run.mjs'),...args],{cwd,encoding:'utf8'});
@@ -93,6 +97,19 @@ test('onboarding lists only tracked evidence and never executes npm scripts',t=>
   const r=run('project-onboarding');
   assert.deepEqual(r.npmScripts,['test']);assert.deepEqual(r.entryPoints,[]);
   assert.doesNotMatch(JSON.stringify(r),/private command/);
+});
+
+test('onboarding recognizes tracked CommonJS entry points without executing them',t=>{
+  const {write,run,git}=fixture(t);
+  git('init','-q');
+  write('main.mjs','throw new Error("must not run");');
+  write('server.cjs','throw new Error("must not run");');
+  write('src/index.cts','throw new Error("must not run");');
+  write('notes.cjs','// unrelated file');
+  write('cli.cts','// untracked entry point');
+  git('add','main.mjs','server.cjs','src/index.cts','notes.cjs');
+  const r=run('project-onboarding');
+  assert.deepEqual(r.entryPoints,['main.mjs','server.cjs','src/index.cts']);
 });
 
 test('changelog separates a breaking CLI feature from an ordinary addition',t=>{
