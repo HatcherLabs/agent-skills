@@ -65,3 +65,25 @@ test('missing rollup uses exact workflow evidence and never infers green',()=>{
   assert.equal(check({},2).reason,'incomplete-response');
   assert.equal(check({conclusion:'success'}).state,'UNKNOWN');
 });
+
+test('missing rollup reports action_required regardless of workflow run order',()=>{
+  const doc=fixture();
+  doc.data.repository.object.statusCheckRollup=null;
+  const ok={name:'Build',id:101,head_sha:query.sha,repository:{full_name:query.repo},status:'completed',conclusion:'success'};
+  const blocked={name:'Approve',id:202,head_sha:query.sha,repository:{full_name:query.repo},status:'completed',conclusion:'action_required'};
+  for(const workflow_runs of [[ok,blocked],[blocked,ok]]){
+    const report=commitStatus(query,{live:true},()=>doc,()=>({total_count:2,workflow_runs}));
+    assert.equal(report.state,'ACTION_REQUIRED');
+    assert.equal(report.reason,'workflow-action-required');
+    assert.equal(report.contexts.length,2);
+    assert.deepEqual(
+      report.contexts.map(c=>({type:c.type,name:c.name,state:c.state,url:c.url})),
+      workflow_runs.map(r=>({
+        type:'workflow',
+        name:r.name,
+        state:r.conclusion.toUpperCase(),
+        url:'https://github.com/'+query.repo+'/actions/runs/'+r.id
+      }))
+    );
+  }
+});
