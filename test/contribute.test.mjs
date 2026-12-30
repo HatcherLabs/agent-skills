@@ -15,7 +15,24 @@ test('installed contribution tools inspect fixtures without mutating Git',t=>{
   writeFileSync(file,JSON.stringify([{number:2,comments:[{author:{login:'ci[bot]'}},{author:{login:'ada'}}]}]));
   const [pr]=run('pr-inbox','--input',file);
   assert.deepEqual([pr.bots,pr.feedback[0].author,pr.checks[0]],[1,'ada','UNKNOWN']);
+  writeFileSync(file,JSON.stringify([{
+    number:3,
+    comments:[
+      {author:{login:'undated'}},
+      {author:{login:'invalid'},createdAt:'not-a-date'}
+    ],
+    reviews:[{author:{login:'dated'},submittedAt:'2026-01-02T03:04:05Z'}]
+  }]));
+  const [mixed]=run('pr-inbox','--input',file);
+  assert.deepEqual(mixed.feedback.map(item=>item.author),['dated','undated','invalid']);
   writeFileSync(file,JSON.stringify({repository:{archived:true},title:'parser skips zero',pulls:[{number:8,title:'handle zero in parser'}]}));
+  assert.deepEqual(run('oss-contributor','--input',file),{settings:'blocked-or-unknown',overlap:[8]});
+  const repository={has_pull_requests:true,pull_request_creation_policy:'all',archived:false,disabled:false};
+  const input={repository,title:'parser skips zero',pulls:[{number:8,title:'handle zero in parser'},{number:9,title:'update parser docs'}]};
+  writeFileSync(file,JSON.stringify(input));
+  assert.deepEqual(run('oss-contributor','--input',file),{settings:'review-policy',overlap:[8]});
+  repository.pull_request_creation_policy='collaborators_only';
+  writeFileSync(file,JSON.stringify(input));
   assert.deepEqual(run('oss-contributor','--input',file),{settings:'blocked-or-unknown',overlap:[8]});
   const git=(...args)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.com',...args],{cwd,stdio:'pipe'});
   git('init','-b','main');

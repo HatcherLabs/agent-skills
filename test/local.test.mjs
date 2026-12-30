@@ -28,6 +28,27 @@ test('compressor keeps numbered constraints, filters credentials and fits a budg
   assert.ok(r.omitted>150 && r.brief.length<=500);
 });
 
+test('debug helper ignores clean summaries and keeps the next error on line three',t=>{
+  const {run,write}=fixture(t);
+  const summary='0 errors\nno failures\n';
+  const inspect=()=>run('debug-session',['--input','session.log']);
+  write('session.log',summary);
+  const clean=inspect();
+  assert.equal(clean.matched,0);
+  assert.deepEqual(clean.groups,[]);
+  assert.equal(clean.first,null);
+
+  write('session.log',summary+'ERROR loading fixture\n');
+  const result=inspect();
+  assert.equal(result.matched,1);
+  assert.equal(result.groups.length,1);
+  assert.equal(result.first.first,3);
+  assert.equal(result.first.excerpt,'ERROR loading fixture');
+
+  write('session.log','no error\n0 failure\n');
+  assert.equal(inspect().matched,0);
+});
+
 test('debug helper preserves first occurrence and groups repeated attempts',t=>{
   const {run}=fixture(t);
   const r=run('debug-session',['--input',resolve('examples/session.txt')]);
@@ -45,6 +66,26 @@ test('npm inventory distinguishes drift, absent records and locked versions offl
   assert.equal(r.dependencies[1].locked,'1.0.0');
 });
 
+test('npm inventory distinguishes a scoped workspace link from a missing resolution',t=>{
+  const {write,run}=fixture(t);
+  const dependencies={'@demo/ui':'*'};
+  write('package.json',{dependencies});
+  const packages={
+    '':{dependencies},
+    'node_modules/@demo/ui':{link:true,resolved:'packages/ui'},
+    'packages/ui':{name:'@demo/ui',version:'1.0.0'}
+  };
+  write('package-lock.json',{lockfileVersion:3,packages});
+  const [linked]=run('dependency-audit').dependencies;
+  assert.equal(linked.name,'@demo/ui');
+  assert.equal(linked.state,'workspace-link');
+  assert.equal(linked.locked,null);
+
+  delete packages['node_modules/@demo/ui'];
+  write('package-lock.json',{lockfileVersion:3,packages});
+  assert.equal(run('dependency-audit').dependencies[0].state,'missing-resolution');
+});
+
 test('onboarding lists only tracked evidence and never executes npm scripts',t=>{
   const {write,run,git}=fixture(t);
   git('init','-q');write('package.json',{scripts:{test:'private command'}});write('README.md','Demo');
@@ -52,6 +93,26 @@ test('onboarding lists only tracked evidence and never executes npm scripts',t=>
   const r=run('project-onboarding');
   assert.deepEqual(r.npmScripts,['test']);assert.deepEqual(r.entryPoints,[]);
   assert.doesNotMatch(JSON.stringify(r),/private command/);
+});
+
+test('changelog separates a breaking CLI feature from an ordinary addition',t=>{
+  const {git,run}=fixture(t);
+  git('init','-q');
+  git('commit','--allow-empty','-qm','base');
+  const base=git('rev-parse','HEAD');
+  const breaking='feat(cli)!: change output format';
+  const added='feat: show progress';
+  git('commit','--allow-empty','-qm',breaking);
+  git('commit','--allow-empty','-qm',added);
+  const head=git('rev-parse','HEAD');
+
+  const {markdown,nonMergeCommits}=run('generate-changelog',['--from',base,'--to',head]);
+  assert.equal(nonMergeCommits,2);
+  const sections=markdown.split(/^## /m);
+  for(const [heading,subject] of [['Breaking',breaking],['Added',added]]){
+    assert.equal(markdown.split(subject).length-1,1,subject);
+    assert.ok(sections.some(s=>s.startsWith(heading+'\n') && s.includes(subject)),heading);
+  }
 });
 
 test('release blockers and changelog use exact Git revisions without writes',t=>{
