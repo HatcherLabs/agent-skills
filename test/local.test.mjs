@@ -86,6 +86,35 @@ test('npm inventory distinguishes a scoped workspace link from a missing resolut
   assert.equal(run('dependency-audit').dependencies[0].state,'missing-resolution');
 });
 
+test('npm inventory keeps both optional and peer declarations for the same package',t=>{
+  const {write,run}=fixture(t);
+  write('package.json',{
+    optionalDependencies:{'shared-pkg':'^1.0.0'},
+    peerDependencies:{'shared-pkg':'^2.0.0'}
+  });
+  write('package-lock.json',{
+    lockfileVersion:3,
+    packages:{
+      '':{
+        optionalDependencies:{'shared-pkg':'^1.0.0'},
+        peerDependencies:{'shared-pkg':'^1.0.0'}
+      },
+      'node_modules/shared-pkg':{version:'1.2.3'}
+    }
+  });
+  const report=run('dependency-audit');
+  assert.equal(report.direct,2);
+  assert.equal(report.dependencies.length,2);
+  const optional=report.dependencies.find(d=>d.section==='optionalDependencies');
+  const peer=report.dependencies.find(d=>d.section==='peerDependencies');
+  assert.equal(optional?.name,'shared-pkg');
+  assert.equal(optional?.state,'recorded');
+  assert.equal(optional?.locked,'1.2.3');
+  assert.equal(peer?.name,'shared-pkg');
+  assert.equal(peer?.state,'declaration-drift');
+  assert.equal(peer?.locked,'1.2.3');
+});
+
 test('onboarding lists only tracked evidence and never executes npm scripts',t=>{
   const {write,run,git}=fixture(t);
   git('init','-q');write('package.json',{scripts:{test:'private command'}});write('README.md','Demo');
