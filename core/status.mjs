@@ -48,7 +48,14 @@ function describe(n) {
   return null;
 }
 
-export function commitStatus({repo,sha},{live,input},fetch=lookup) {
+function workflows({repo,sha}){
+  return JSON.parse(execFileSync('gh',['api','--hostname','github.com',
+    'repos/'+repo+'/actions/runs?head_sha='+sha+'&per_page=100'],{
+    timeout:20000,maxBuffer:8_388_608,windowsHide:true,stdio:['ignore','pipe','pipe']
+  }));
+}
+
+export function commitStatus({repo,sha},{live,input},fetch=lookup,runs=fetch===lookup?workflows:null) {
   check(typeof repo==='string' && /^[\w-]+\/[\w.-]+$/.test(repo) && !/\/\.{1,2}$/.test(repo),
     'Use a GitHub owner/repository.');
   check(typeof sha==='string' && /^[a-f0-9]{40}$/.test(sha),'Use a full lowercase GitHub commit SHA.');
@@ -68,12 +75,32 @@ export function commitStatus({repo,sha},{live,input},fetch=lookup) {
     return unknown('repository-unconfirmed');
   if(r.object?.oid!==sha) return unknown('commit-unconfirmed');
   const rollup=r.object.statusCheckRollup;
-  if(rollup===null) return unknown('no-checks');
+  function fallback(){
+    let results;
+    try{ results=input?response.actions:runs?.({repo,sha}); }
+    catch{return unknown('actions-unavailable');}
+    const list=results?.workflow_runs;
+    if(!Array.isArray(list)||!list.length)return unknown('no-checks');
+    if(list.length>100||results.total_count!==list.length)return unknown('incomplete-response');
+    const contexts=[];
+    for(const run of list){
+      if(run?.head_sha!==sha||run.repository?.full_name?.toLowerCase?.()!==repo.toLowerCase()
+        ||!Number.isSafeInteger(run.id)||run.id<=0)return unknown('unverified-workflow');
+      const context=describe({__typename:'CheckRun',name:run.name,
+        status:String(run.status).toUpperCase(),conclusion:run.conclusion===null?null:String(run.conclusion).toUpperCase()});
+      if(!context)return unknown('incomplete-response');
+      contexts.push({...context,type:'workflow',url:'https://github.com/'+repo+'/actions/runs/'+run.id});
+    }
+    const blocked=contexts.some(row=>row.state==='ACTION_REQUIRED');
+    return {...info,state:blocked?'ACTION_REQUIRED':'UNKNOWN',reason:blocked?'workflow-action-required':'missing-rollup',
+      total:contexts.length,omitted:0,contexts};
+  }
+  if(rollup===null) return fallback();
   const c=rollup?.contexts;
   if(!states.has(rollup?.state)||!Array.isArray(c?.nodes)||c.nodes.length>100||
      !Number.isSafeInteger(c.totalCount)||c.totalCount<c.nodes.length||
      c.pageInfo?.hasNextPage!==(c.totalCount>c.nodes.length)) return unknown('incomplete-response');
-  if(!c.nodes.length) return unknown(c.totalCount?'incomplete-response':'no-checks');
+  if(!c.nodes.length) return c.totalCount?unknown('incomplete-response'):fallback();
   const contexts=c.nodes.map(describe);
   if(contexts.includes(null)) return unknown('incomplete-response');
   // GitHub calculates the state across all pages. Never infer it from one job.

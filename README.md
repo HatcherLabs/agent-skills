@@ -8,10 +8,15 @@ A release starts. Your session drops before it receives the run ID. Two GitHub A
 
 ![Offline terminal demo showing two candidates and a receipt identifying the failed run](docs/recovery.gif)
 
-Ten independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
+Fifteen independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
 
 | Skill | When to use it | What you get |
 |---|---|---|
+| [pr-reviewer](skills/pr-reviewer/SKILL.md) | Review a local branch before opening a PR and identify missing tests or unrelated changes. | Committed paths and local changes |
+| [fix-failing-tests](skills/fix-failing-tests/SKILL.md) | Diagnose failing test output from pytest, Node, Jest or Go and isolate a reproducible regression. | Failure locations |
+| [oss-contributor](skills/oss-contributor/SKILL.md) | Check external PR restrictions and overlapping work before starting an open source contribution. | Settings and overlap candidates |
+| [merge-conflict-helper](skills/merge-conflict-helper/SKILL.md) | Identify unmerged Git index stages and guide a manual merge or rebase resolution. | Index stages per path |
+| [pr-inbox](skills/pr-inbox/SKILL.md) | Triage reviews, comments and failed checks from a saved GitHub pull request inbox. | Human feedback, bot counts and checks |
 | [check-commit-status](skills/check-commit-status/SKILL.md) | One CI job passed but GitHub still shows a red commit | Combined commit state, external statuses and check runs |
 | [recover-github-run](skills/recover-github-run/SKILL.md) | A workflow request lost its response | Run ID, attempt and status, or a list of unresolved candidates |
 | [save-task-state](skills/save-task-state/SKILL.md) | You are switching tools or pausing work | A short Markdown note and a structured Git snapshot |
@@ -24,6 +29,8 @@ Ten independently installable [Agent Skills](https://agentskills.io/specificatio
 | [generate-changelog](skills/generate-changelog/SKILL.md) | Draft release notes from a verified Git range | Draft Markdown with commit references |
 
 ## Try the offline demo
+
+![Ambiguous CI runs resolved by a saved receipt](demo.gif)
 
 Clone the repository with Git, then run the demo and tests with Node.js 22+. Both run offline without dependencies, a GitHub token or model calls.
 
@@ -51,7 +58,7 @@ node skills/check-commit-status/scripts/check.mjs --repo example/docs --sha abc1
 node skills/check-commit-status/scripts/check.mjs --repo HatcherLabs/agent-skills --sha "$(git rev-parse HEAD)" --live
 ```
 
-GitHub provides the overall state. The helper lists the first 100 checks and statuses, flags omissions and reports `UNKNOWN` when evidence is missing. Exit 0 means the report is available. Inspect its state before drawing conclusions.
+An empty rollup triggers an exact-SHA workflow lookup. ACTION_REQUIRED links to runs needing intervention. GitHub provides the overall state. The helper lists the first 100 checks and statuses, flags omissions and reports `UNKNOWN` when evidence is missing. Exit 0 means the report is available. Inspect its state before drawing conclusions.
 
 ## Try the local tools
 
@@ -68,7 +75,7 @@ node skills/generate-changelog/scripts/run.mjs --from "$(git rev-parse HEAD~1)" 
 
 These are local reports. The dependency inventory reads direct npm declarations and lock records. The release report leaves CI, approval and deployment unverified. Review draft notes before sharing.
 
-## Install one skill or all ten
+## Install one skill or all fifteen
 
 From your project directory, use the [skills CLI](https://github.com/vercel-labs/skills) to install the skills for Codex and Claude Code.
 

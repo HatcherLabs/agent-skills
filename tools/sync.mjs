@@ -1,6 +1,11 @@
 import {copyFileSync, readFileSync} from 'node:fs';
 
 const files = {
+  'pr-inbox':['base'],
+  'merge-conflict-helper':['base'],
+  'oss-contributor':['base'],
+  'fix-failing-tests':['base'],
+  'pr-reviewer':['base'],
   'context-compressor':['base','local'],
   'project-onboarding':['base','local'],
   'release-readiness':['base','local'],

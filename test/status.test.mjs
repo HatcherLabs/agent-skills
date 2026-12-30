@@ -53,3 +53,15 @@ test('validate revision and evidence source before invoking GitHub',()=>{
   for(const opt of [{},{input:'a',live:true}]) assert.throws(()=>commitStatus(query,opt,unexpected),/one evidence/);
   assert.throws(()=>commitStatus({...query,sha:'main'},{live:true},unexpected),/lowercase/);
 });
+
+test('missing rollup uses exact workflow evidence and never infers green',()=>{
+  const doc=fixture();
+  doc.data.repository.object.statusCheckRollup=null;
+  const run={name:'CI',id:42,head_sha:query.sha,repository:{full_name:query.repo},status:'completed',conclusion:'action_required'};
+  const check=(patch={},n=1)=>commitStatus(query,{live:true},()=>doc,()=>({total_count:n,workflow_runs:[{...run,...patch}]}));
+  assert.equal(check().state,'ACTION_REQUIRED');
+  assert.equal(check({head_sha:'f'.repeat(40)}).state,'UNKNOWN');
+  assert.equal(check({repository:{full_name:'x/y'}}).state,'UNKNOWN');
+  assert.equal(check({},2).reason,'incomplete-response');
+  assert.equal(check({conclusion:'success'}).state,'UNKNOWN');
+});
