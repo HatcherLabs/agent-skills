@@ -1,0 +1,3 @@
+branch: main
+test: npm test && npm run demo
+pull_requests: reviewed

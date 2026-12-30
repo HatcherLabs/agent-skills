@@ -1,12 +1,13 @@
 # Hatcher Agent Skills
 
+[![Hatcher CI Linux status](https://hatcher.host/opensource/ci/agent-skills.svg)](https://hatcher.host/opensource/ci/) · [First contributions](https://github.com/HatcherLabs/agent-skills/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+
 [Hatcher CI results](https://github.com/HatcherLabs/agent-skills/commits/main/) · [![License MIT](https://img.shields.io/badge/license-MIT-2A856F)](LICENSE)
 
 **Pick up an interrupted task in Claude Code or Codex without guessing what ran.**
 
 A release starts. Your session drops before it receives the run ID. Two GitHub Actions runs share the same commit, branch and workflow. One passed. The other failed. Which one was yours?
 
-![Offline terminal demo showing two candidates and a receipt identifying the failed run](docs/recovery.gif)
 
 Fifteen independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
 
@@ -80,7 +81,7 @@ These are local reports. The dependency inventory reads direct npm declarations 
 From your project directory, use the [skills CLI](https://github.com/vercel-labs/skills) to install the skills for Codex and Claude Code.
 
 ```sh
-npx skills add HatcherLabs/agent-skills --skill check-commit-status recover-github-run save-task-state resume-task context-compressor project-onboarding release-readiness debug-session dependency-audit generate-changelog --agent codex claude-code --copy
+npx skills add HatcherLabs/agent-skills --skill check-commit-status recover-github-run save-task-state resume-task context-compressor project-onboarding release-readiness debug-session dependency-audit generate-changelog pr-reviewer fix-failing-tests oss-contributor merge-conflict-helper pr-inbox --agent codex claude-code --copy
 ```
 
 For just the GitHub Actions skill, run this instead.
