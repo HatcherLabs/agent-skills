@@ -66,6 +66,26 @@ test('npm inventory distinguishes drift, absent records and locked versions offl
   assert.equal(r.dependencies[1].locked,'1.0.0');
 });
 
+test('npm inventory distinguishes a scoped workspace link from a missing resolution',t=>{
+  const {write,run}=fixture(t);
+  const dependencies={'@demo/ui':'*'};
+  write('package.json',{dependencies});
+  const packages={
+    '':{dependencies},
+    'node_modules/@demo/ui':{link:true,resolved:'packages/ui'},
+    'packages/ui':{name:'@demo/ui',version:'1.0.0'}
+  };
+  write('package-lock.json',{lockfileVersion:3,packages});
+  const [linked]=run('dependency-audit').dependencies;
+  assert.equal(linked.name,'@demo/ui');
+  assert.equal(linked.state,'workspace-link');
+  assert.equal(linked.locked,null);
+
+  delete packages['node_modules/@demo/ui'];
+  write('package-lock.json',{lockfileVersion:3,packages});
+  assert.equal(run('dependency-audit').dependencies[0].state,'missing-resolution');
+});
+
 test('onboarding lists only tracked evidence and never executes npm scripts',t=>{
   const {write,run,git}=fixture(t);
   git('init','-q');write('package.json',{scripts:{test:'private command'}});write('README.md','Demo');
