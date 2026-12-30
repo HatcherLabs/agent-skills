@@ -28,6 +28,27 @@ test('compressor keeps numbered constraints, filters credentials and fits a budg
   assert.ok(r.omitted>150 && r.brief.length<=500);
 });
 
+test('debug helper ignores clean summaries and keeps the next error on line three',t=>{
+  const {run,write}=fixture(t);
+  const summary='0 errors\nno failures\n';
+  const inspect=()=>run('debug-session',['--input','session.log']);
+  write('session.log',summary);
+  const clean=inspect();
+  assert.equal(clean.matched,0);
+  assert.deepEqual(clean.groups,[]);
+  assert.equal(clean.first,null);
+
+  write('session.log',summary+'ERROR loading fixture\n');
+  const result=inspect();
+  assert.equal(result.matched,1);
+  assert.equal(result.groups.length,1);
+  assert.equal(result.first.first,3);
+  assert.equal(result.first.excerpt,'ERROR loading fixture');
+
+  write('session.log','no error\n0 failure\n');
+  assert.equal(inspect().matched,0);
+});
+
 test('debug helper preserves first occurrence and groups repeated attempts',t=>{
   const {run}=fixture(t);
   const r=run('debug-session',['--input',resolve('examples/session.txt')]);
