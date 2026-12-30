@@ -7,7 +7,7 @@ cli('',()=>{
   const root=git('rev-parse','--show-toplevel').trimEnd();
   return {tracked:files.length,instructions:list(/(^|\/)(AGENTS\.md|CLAUDE\.md|CONTRIBUTING\.md|README\.md)$/i),
     manifests:list(/(^|\/)(package\.json|Cargo\.toml|go\.mod|pyproject\.toml|pom\.xml|.*\.csproj)$/),
-    entryPoints:list(/(^|\/)(main|index|app|server|cli|page)\.([cm]?[jt]sx?|py|go|rs)$/i),
+    entryPoints:list(/(^|\/)(main|index|app|server|cli|page)\.(m?[jt]sx?|c[jt]s|py|go|rs)$/i),
     testSamples:list(/(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\./i),
     npmScripts:files.includes('package.json')?Object.keys(read(join(root,'package.json')).scripts||{}).map(redact):[]};
 });

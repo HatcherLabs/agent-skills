@@ -105,11 +105,15 @@ test('onboarding recognizes tracked CommonJS entry points without executing them
   write('main.mjs','throw new Error("must not run");');
   write('server.cjs','throw new Error("must not run");');
   write('src/index.cts','throw new Error("must not run");');
+  write('index.cjsx','// invalid CommonJS JSX extension');
+  write('app.ctsx','// invalid CommonJS TSX extension');
   write('notes.cjs','// unrelated file');
   write('cli.cts','// untracked entry point');
-  git('add','main.mjs','server.cjs','src/index.cts','notes.cjs');
+  git('add','main.mjs','server.cjs','src/index.cts','index.cjsx','app.ctsx','notes.cjs');
   const r=run('project-onboarding');
   assert.deepEqual(r.entryPoints,['main.mjs','server.cjs','src/index.cts']);
+  assert.equal(r.entryPoints.includes('index.cjsx'),false);
+  assert.equal(r.entryPoints.includes('app.ctsx'),false);
 });
 
 test('changelog separates a breaking CLI feature from an ordinary addition',t=>{
