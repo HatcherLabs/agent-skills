@@ -12,6 +12,23 @@ test('installed contribution tools inspect fixtures without mutating Git',t=>{
   const file=join(cwd,'input');
   writeFileSync(file,'ok\nFAIL example.test.js\n');
   assert.equal(run('fix-failing-tests','--input',file).failures[0].line,2);
+  writeFileSync(file,[
+    ' RUN  v3.2.4',
+    ' ❯ test/parser.test.ts (1 test | 1 failed)',
+    ' × parser > rejects empty input',
+    '',
+    ' FAIL  test/config.test.ts [ test/config.test.ts ]',
+    ' Test Files  2 failed (2)',
+    '      Tests  1 failed (1)',
+    ' RUN  v3.2.4',
+    ' ✓ test/format.test.ts (2 tests)',
+    ' Test Files  1 passed (1)',
+    '      Tests  2 passed (2)',
+  ].join('\n'));
+  assert.deepEqual(run('fix-failing-tests','--input',file).failures,[
+    {line:3,symptom:'× parser > rejects empty input'},
+    {line:5,symptom:'FAIL  test/config.test.ts [ test/config.test.ts ]'},
+  ]);
   writeFileSync(file,JSON.stringify([{number:2,comments:[{author:{login:'ci[bot]'}},{author:{login:'ada'}}]}]));
   const [pr]=run('pr-inbox','--input',file);
   assert.deepEqual([pr.bots,pr.feedback[0].author,pr.checks[0]],[1,'ada','UNKNOWN']);
