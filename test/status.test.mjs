@@ -76,14 +76,15 @@ test('missing rollup reports action_required regardless of workflow run order',(
     assert.equal(report.state,'ACTION_REQUIRED');
     assert.equal(report.reason,'workflow-action-required');
     assert.equal(report.contexts.length,2);
+    const byUrl=(a,b)=>a.url.localeCompare(b.url);
     assert.deepEqual(
-      report.contexts.map(c=>({type:c.type,name:c.name,state:c.state,url:c.url})),
+      report.contexts.map(c=>({type:c.type,name:c.name,state:c.state,url:c.url})).sort(byUrl),
       workflow_runs.map(r=>({
         type:'workflow',
         name:r.name,
         state:r.conclusion.toUpperCase(),
         url:'https://github.com/'+query.repo+'/actions/runs/'+r.id
-      }))
+      })).sort(byUrl)
     );
   }
 });
