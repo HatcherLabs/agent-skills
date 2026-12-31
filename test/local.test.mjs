@@ -165,6 +165,30 @@ test('changelog separates a breaking CLI feature from an ordinary addition',t=>{
   }
 });
 
+test('changelog reads breaking change footers without copying the body',t=>{
+  const {git,run}=fixture(t);
+  git('init','-q');
+  git('commit','--allow-empty','-qm','base');
+  const base=git('rev-parse','HEAD');
+  const cases=[
+    ['feat(api): rename field','BREAKING CHANGE: use new_name','Breaking'],
+    ['fix: drop legacy flag','BREAKING-CHANGE: flag removed','Breaking'],
+    ['feat(cli)!: change output','BREAKING CHANGE: output changed','Breaking'],
+    ['feat: mention the phrase','This mentions BREAKING CHANGE: in ordinary prose.','Added'],
+  ];
+  for(const [subject,body] of cases)git('commit','--allow-empty','-qm',subject,'-m',body);
+  const head=git('rev-parse','HEAD');
+
+  const {markdown,nonMergeCommits}=run('generate-changelog',['--from',base,'--to',head]);
+  assert.equal(nonMergeCommits,cases.length);
+  const sections=markdown.split(/^## /m);
+  for(const [subject,body,heading] of cases){
+    assert.equal(markdown.split(subject).length-1,1,subject);
+    assert.ok(sections.some(s=>s.startsWith(heading+'\n') && s.includes(subject)),heading);
+    assert.equal(markdown.includes(body),false,body);
+  }
+});
+
 test('release blockers and changelog use exact Git revisions without writes',t=>{
   const {write,run,git}=fixture(t);
   git('init','-q');write('a','1');git('add','a');git('commit','-qm','first');
