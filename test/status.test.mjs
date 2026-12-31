@@ -88,3 +88,42 @@ test('missing rollup reports action_required regardless of workflow run order',(
     );
   }
 });
+
+test('missing rollup preserves cancelled, timed-out and failed workflow conclusions',()=>{
+  const cases=[
+    {conclusion:'cancelled',expected:'CANCELLED',id:301},
+    {conclusion:'timed_out',expected:'TIMED_OUT',id:302},
+    {conclusion:'failure',expected:'FAILURE',id:303}
+  ];
+
+  for(const {conclusion,expected,id} of cases){
+    const doc=fixture();
+    doc.data.repository.object.statusCheckRollup=null;
+
+    const run={
+      name:'CI',
+      id,
+      head_sha:query.sha,
+      repository:{full_name:query.repo},
+      status:'completed',
+      conclusion
+    };
+
+    const report=commitStatus(
+      query,
+      {live:true},
+      ()=>doc,
+      ()=>({total_count:1,workflow_runs:[run]})
+    );
+
+    assert.equal(report.state,'UNKNOWN');
+    assert.equal(report.reason,'missing-rollup');
+    assert.equal(report.contexts.length,1);
+    assert.equal(report.contexts[0].type,'workflow');
+    assert.equal(report.contexts[0].state,expected);
+    assert.equal(
+      report.contexts[0].url,
+      `https://github.com/${query.repo}/actions/runs/${id}`
+    );
+  }
+});
