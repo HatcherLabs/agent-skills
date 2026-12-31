@@ -175,6 +175,9 @@ test('changelog reads breaking change footers without copying the body',t=>{
     ['fix: drop legacy flag','BREAKING-CHANGE: flag removed','Breaking'],
     ['feat(cli)!: change output','BREAKING CHANGE: output changed','Breaking'],
     ['feat: mention the phrase','This mentions BREAKING CHANGE: in ordinary prose.','Added'],
+    ['feat: quoted example','The following is a literal example.\nBREAKING CHANGE: quoted phrase\nThis paragraph continues.','Added'],
+    ['feat(api): rename again','Some explanation first.\n\nBREAKING CHANGE: use other_name','Breaking'],
+    ['fix: drop another flag','Notes here.\n\nBREAKING-CHANGE: flag gone','Breaking'],
   ];
   for(const [subject,body] of cases)git('commit','--allow-empty','-qm',subject,'-m',body);
   const head=git('rev-parse','HEAD');
@@ -187,6 +190,34 @@ test('changelog reads breaking change footers without copying the body',t=>{
     assert.ok(sections.some(s=>s.startsWith(heading+'\n') && s.includes(subject)),heading);
     assert.equal(markdown.includes(body),false,body);
   }
+});
+
+test('changelog keeps separator bytes in a body inside one commit',t=>{
+  const {git,run}=fixture(t);
+  git('init','-q');
+  git('commit','--allow-empty','-qm','base');
+  const base=git('rev-parse','HEAD');
+  const sentinel='sentinel-body-text';
+  const body='before\x1e'+'a'.repeat(40)+'\x1ffeat: fake subject\x1e'+sentinel+'\x1fafter';
+  git('commit','--allow-empty','-qm','feat: separator body','-m',body);
+  const head=git('rev-parse','HEAD');
+
+  const result=run('generate-changelog',['--from',base,'--to',head]);
+  assert.equal(result.nonMergeCommits,1);
+  assert.equal(result.markdown.split('feat: separator body').length-1,1);
+  assert.match(result.markdown,/## Added/);
+  assert.equal(result.markdown.includes(sentinel),false);
+  assert.equal(result.markdown.includes('feat: fake subject'),false);
+
+  git('commit','--allow-empty','-qm','fix: empty body');
+  const emptyHead=git('rev-parse','HEAD');
+  const empty=run('generate-changelog',['--from',head,'--to',emptyHead]);
+  assert.equal(empty.nonMergeCommits,1);
+  assert.match(empty.markdown,/## Fixed/);
+
+  const none=run('generate-changelog',['--from',emptyHead,'--to',emptyHead]);
+  assert.equal(none.nonMergeCommits,0);
+  assert.equal(none.markdown,'');
 });
 
 test('release blockers and changelog use exact Git revisions without writes',t=>{
