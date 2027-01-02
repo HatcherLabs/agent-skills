@@ -9,10 +9,15 @@
 A release starts. Your session drops before it receives the run ID. Two GitHub Actions runs share the same commit, branch and workflow. One passed. The other failed. Which one was yours?
 
 
-Fifteen independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
+Twenty independently installable [Agent Skills](https://agentskills.io/specification). The helpers use Node.js built-ins. They work with local files, need no Hatcher account and send no telemetry. Only an explicit `--live` lookup contacts GitHub through the GitHub CLI.
 
 | Skill | When to use it | What you get |
 |---|---|---|
+| [verify-test-evidence](skills/verify-test-evidence/SKILL.md) | Check for edits after a reported test run using a saved Hatcher handoff and an optional earlier commit. | Local JSON report |
+| [review-test-changes](skills/review-test-changes/SKILL.md) | Identify committed and local test or configuration changes before relying on passing checks. | Local JSON report |
+| [release-drift](skills/release-drift/SKILL.md) | Count commits and changed paths between a local release tag and HEAD before planning a release. | Local JSON report |
+| [ci-failure-summary](skills/ci-failure-summary/SKILL.md) | Group repeated failures in a local CI log and identify the first failing line. | Local JSON report |
+| [handoff-readiness](skills/handoff-readiness/SKILL.md) | Check an agent handoff for missing evidence, worktree drift and unresolved GitHub run identity. | Local JSON report |
 | [pr-reviewer](skills/pr-reviewer/SKILL.md) | Review a local branch before opening a PR and identify missing tests or unrelated changes. | Committed paths and local changes |
 | [fix-failing-tests](skills/fix-failing-tests/SKILL.md) | Diagnose failing test output from pytest, Node, Jest or Go and isolate a reproducible regression. | Failure locations |
 | [oss-contributor](skills/oss-contributor/SKILL.md) | Check external PR restrictions and overlapping work before starting an open source contribution. | Settings and overlap candidates |
@@ -76,12 +81,12 @@ node skills/generate-changelog/scripts/run.mjs --from "$(git rev-parse HEAD~1)" 
 
 These are local reports. The dependency inventory reads direct npm declarations and lock records. The release report leaves CI, approval and deployment unverified. Review draft notes before sharing.
 
-## Install one skill or all fifteen
+## Install one skill or all twenty
 
 From your project directory, use the [skills CLI](https://github.com/vercel-labs/skills) to install the skills for Codex and Claude Code.
 
 ```sh
-npx skills add HatcherLabs/agent-skills --skill check-commit-status recover-github-run save-task-state resume-task context-compressor project-onboarding release-readiness debug-session dependency-audit generate-changelog pr-reviewer fix-failing-tests oss-contributor merge-conflict-helper pr-inbox --agent codex claude-code --copy
+npx skills add HatcherLabs/agent-skills --skill check-commit-status recover-github-run save-task-state resume-task context-compressor project-onboarding release-readiness debug-session dependency-audit generate-changelog pr-reviewer fix-failing-tests oss-contributor merge-conflict-helper pr-inbox verify-test-evidence review-test-changes release-drift ci-failure-summary handoff-readiness --agent codex claude-code --copy
 ```
 
 For just the GitHub Actions skill, run this instead.
@@ -104,6 +109,25 @@ For manual installation, copy individual folders under `skills/` to `.agents/ski
 | `$debug-session` | `/debug-session` |
 | `$dependency-audit` | `/dependency-audit` |
 | `$generate-changelog` | `/generate-changelog` |
+| `$pr-reviewer` | `/pr-reviewer` |
+| `$fix-failing-tests` | `/fix-failing-tests` |
+| `$oss-contributor` | `/oss-contributor` |
+| `$merge-conflict-helper` | `/merge-conflict-helper` |
+| `$pr-inbox` | `/pr-inbox` |
+| `$verify-test-evidence` | `/verify-test-evidence` |
+| `$review-test-changes` | `/review-test-changes` |
+| `$release-drift` | `/release-drift` |
+| `$ci-failure-summary` | `/ci-failure-summary` |
+| `$handoff-readiness` | `/handoff-readiness` |
+
+### New in 0.5.0
+
+Compare a local release tag with HEAD, review the tests that changed, and check a saved handoff before sharing. Use a real local tag and a full starting SHA. The two Git review skills use the same path rules as Relay 0.8.1.
+
+```sh
+node skills/release-drift/scripts/run.mjs --tag v0.4.0
+node skills/review-test-changes/scripts/run.mjs --baseline "$(git rev-parse v0.4.0^{commit})"
+```
 
 ### Example conversation
 

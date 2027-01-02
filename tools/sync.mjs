@@ -1,6 +1,11 @@
 import {copyFileSync, readFileSync} from 'node:fs';
 
 const files = {
+  'verify-test-evidence':["base","github","state","baseline"],
+  'review-test-changes':["base","local","baseline"],
+  'release-drift':["base","local"],
+  'ci-failure-summary':["base","local"],
+  'handoff-readiness':["base","github","state"],
   'pr-inbox':['base'],
   'merge-conflict-helper':['base'],
   'oss-contributor':['base'],

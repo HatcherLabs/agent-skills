@@ -1,6 +1,6 @@
 {
   "name": "@hatcherlabs/agent-skills",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "license": "MIT",
   "engines": { "node": ">=22" },
